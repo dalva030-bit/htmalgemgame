@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gem RNG Game - Ver 3.0</title>
+<style>
+    body {
+        font-family: 'Press Start 2P', monospace, Arial;
+        background: #111;
+        color: #fff;
+        margin: 0;
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    /* Gem list on the left */
+    .gem-list {
+        width: 220px;
+        background: #222;
+        border-right: 4px solid #0ff;
+        padding: 10px;
+        overflow-y: auto;
+        box-shadow: inset -5px 0 10px #0ff;
+    }
+
+    .gem-list h2 {
+        font-size: 14px;
+        margin: 0 0 10px 0;
+        text-align: center;
+        text-shadow: 1px 1px #0ff;
+    }
+
+    .gem-list div {
+        font-size: 12px;
+        margin: 2px 0;
+    }
+
+    /* Main game container */
+    .game-container {
+        flex: 1;
+        background: #222;
+        border: 4px solid #0ff;
+        border-radius: 12px;
+        margin: 10px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-shadow: 0 0 15px #0ff;
+        overflow-y: auto;
+    }
+
+    h1 {
+        font-size: 18px;
+        margin-bottom: 15px;
+        text-shadow: 2px 2px #0ff;
+    }
+
+    .stats p {
+        margin: 5px;
+        font-size: 14px;
+    }
+
+    button {
+        display: block;
+        width: 80%;
+        margin: 8px auto;
+        padding: 12px 0;
+        font-size: 14px;
+        font-weight: bold;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: #0ff;
+        color: #000;
+        text-shadow: 1px 1px #000;
+        box-shadow: 0 0 10px #0ff;
+        transition: 0.1s all ease-in-out;
+    }
+
+    button:hover {
+        background: #0aa;
+        box-shadow: 0 0 20px #0ff;
+    }
+
+    .result {
+        margin: 12px 0;
+        font-size: 16px;
+        text-shadow: 1px 1px #0ff;
+    }
+
+    .inventory {
+        margin-top: 10px;
+        text-align: left;
+        font-size: 12px;
+    }
+
+    #gemRollTitle {
+        font-size: 16px;
+        margin: 10px 0 5px 0;
+        text-shadow: 1px 1px #0ff;
+    }
+
+    #footer {
+        font-size: 10px;
+        margin-top: 10px;
+        color: #0ff;
+        text-shadow: 1px 1px #000;
+    }
+
+    input[type="color"] {
+        margin: 5px 0;
+        width: 80%;
+        height: 30px;
+        border: none;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<!-- Gem List -->
+<div class="gem-list">
+    <h2>Gem List</h2>
+    <div id="gemListContent"></div>
+</div>
+
+<!-- Main game -->
+<div class="game-container">
+    <h1>Gem RNG Game - Ver 3.0</h1>
+
+    <div class="stats">
+        <p>Spins: <span id="spins">5</span></p>
+        <p>Money: <span id="money">0</span> PEN</p>
+    </div>
+
+    <div id="gemRollTitle">Gem RNG roller</div>
+
+    <button id="rollBtn">Roll for Gem</button>
+    <button id="sellBtn">Sell Gems</button>
+    <button id="buySpinsBtn">Buy 1 Spin (50 PEN)</button>
+
+    <input type="color" id="colorPicker" value="#0ff">
+
+    <div id="result" class="result"></div>
+    <div id="inventory" class="inventory"></div>
+
+    <div id="footer">gemgame HTMAL est 2026</div>
+</div>
+
+<script>
+let spins = 5;
+let money = 0;
+let inventory = {};
+const spinCost = 50;
+
+// Gems array
+const gems = [
+    { name: "Quartz", chance: 10, value: 5 },
+    { name: "Amethyst", chance: 9, value: 10 },
+    { name: "Citrine", chance: 9, value: 12 },
+    { name: "Garnet", chance: 8, value: 15 },
+    { name: "Peridot", chance: 8, value: 18 },
+    { name: "Spinel", chance: 7, value: 20 },
+    { name: "Topaz", chance: 7, value: 22 },
+    { name: "Aquamarine", chance: 6, value: 25 },
+    { name: "Tourmaline", chance: 6, value: 28 },
+    { name: "Zircon", chance: 5, value: 30 },
+    { name: "Kyanite", chance: 5, value: 32 },
+    { name: "Tanzanite", chance: 4.5, value: 40 },
+    { name: "Moonstone", chance: 4.5, value: 42 },
+    { name: "Chrysoberyl", chance: 4, value: 45 },
+    { name: "Spinel Blue", chance: 4, value: 48 },
+    { name: "Iolite", chance: 3.5, value: 50 },
+    { name: "Andalusite", chance: 3.5, value: 52 },
+    { name: "Sphene", chance: 3, value: 55 },
+    { name: "Morganite", chance: 3, value: 58 },
+    { name: "Chrysoprase", chance: 2.8, value: 60 },
+    { name: "Rhodolite", chance: 2.8, value: 65 },
+    { name: "Spinel Pink", chance: 2.5, value: 70 },
+    { name: "Beryl Red", chance: 2.5, value: 75 },
+    { name: "Peruvian Opal", chance: 2.2, value: 80 },
+    { name: "Alexandrite", chance: 2, value: 100 },
+    { name: "Jadeite", chance: 1.9, value: 110 },
+    { name: "Chrysoberyl Cat's Eye", chance: 1.8, value: 120 },
+    { name: "Spinel Black", chance: 1.7, value: 125 },
+    { name: "Blue Diamond", chance: 1.6, value: 150 },
+    { name: "Pink Sapphire", chance: 1.5, value: 160 },
+    { name: "Red Beryl", chance: 1.4, value: 180 },
+    { name: "Green Garnet", chance: 1.3, value: 190 },
+    { name: "Color-change Garnet", chance: 1.2, value: 200 },
+    { name: "Paraiba Tourmaline", chance: 1.1, value: 220 },
+    { name: "Golden Beryl", chance: 1, value: 240 },
+    { name: "Imperial Topaz", chance: 0.9, value: 260 },
+    { name: "Padparadscha", chance: 0.8, value: 280 },
+    { name: "Red Spinel", chance: 0.7, value: 300 },
+    { name: "Grandidierite", chance: 0.6, value: 320 },
+    { name: "Taaffeite", chance: 0.5, value: 350 },
+    { name: "Musgravite", chance: 0.5, value: 370 },
+    { name: "Black Opal", chance: 0.4, value: 400 },
+    { name: "Cat's Eye Chrysoberyl", chance: 0.35, value: 420 },
+    { name: "Bixbite", chance: 0.3, value: 450 },
+    { name: "Jeremejevite", chance: 0.25, value: 470 },
+    { name: "Poudretteite", chance: 0.2, value: 500 },
+    { name: "Red Diamond", chance: 0.15, value: 550 },
+    { name: "Pink Diamond", chance: 0.1, value: 600 },
+    { name: "Blue Diamond Rare", chance: 0.05, value: 700 },
+    { name: "Purple Diamond", chance: 0.01, value: 1000 }
+];
+
+// Populate gem list on left
+const gemListContent = document.getElementById("gemListContent");
+gems.forEach(g => {
+    const div = document.createElement("div");
+    div.textContent = `${g.name} - ${g.value} PEN`;
+    gemListContent.appendChild(div);
+});
+
+// DOM elements
+const spinsEl = document.getElementById("spins");
+const moneyEl = document.getElementById("money");
+const resultEl = document.getElementById("result");
+const inventoryEl = document.getElementById("inventory");
+const rollBtn = document.getElementById("rollBtn");
+const sellBtn = document.getElementById("sellBtn");
+const buySpinsBtn = document.getElementById("buySpinsBtn");
+const colorPicker = document.getElementById("colorPicker");
+
+// Roll gem
+rollBtn.addEventListener("click", () => {
+    if (spins <= 0) { resultEl.textContent = "No spins left!"; return; }
+    spins--;
+    spinsEl.textContent = spins;
+    const gem = rollGem();
+    resultEl.textContent = `You got: ${gem.name}!`;
+    if (!inventory[gem.name]) inventory[gem.name] = 0;
+    inventory[gem.name]++;
+    updateInventory();
+});
+
+// Sell gems
+sellBtn.addEventListener("click", () => {
+    let total = 0;
+    for (let gem in inventory) {
+        total += inventory[gem] * getGemValue(gem);
+        inventory[gem] = 0;
+    }
+    money += total;
+    moneyEl.textContent = money;
+    updateInventory();
+    resultEl.textContent = `You sold all gems for ${total} PEN!`;
+});
+
+// Buy spins
+buySpinsBtn.addEventListener("click", () => {
+    if (money >= spinCost) {
+        money -= spinCost;
+        spins++;
+        moneyEl.textContent = money;
+        spinsEl.textContent = spins;
+        resultEl.textContent = `You bought 1 spin!`;
+    } else resultEl.textContent = `Not enough money to buy a spin!`;
+});
+
+// Color picker
+colorPicker.addEventListener("input", () => {
+    const color = colorPicker.value;
+    document.querySelector(".game-container").style.borderColor = color;
+    document.querySelector(".game-container").style.boxShadow = `0 0 15px ${color}`;
+    document.querySelectorAll("button").forEach(btn => {
+        btn.style.background = color;
+        btn.style.boxShadow = `0 0 10px ${color}`;
+    });
+    document.getElementById("gemRollTitle").style.textShadow = `1px 1px ${color}`;
+    document.getElementById("footer").style.color = color;
+});
+
+function rollGem() {
+    const totalChance = gems.reduce((sum,g)=>sum+g.chance,0);
+    let rand = Math.random() * totalChance;
+    for(let g of gems){ if(rand<g.chance) return g; rand-=g.chance; }
+    return gems[0];
+}
+
+function getGemValue(name){ return gems.find(g=>g.name===name).value; }
+function updateInventory(){
+    inventoryEl.innerHTML="<strong>Inventory:</strong><br>";
+    for(let g in inventory) inventoryEl.innerHTML+=`${g}: ${inventory[g]}<br>`;
+}
+</script>
+</body>
+</html>
